@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Let me ask Claude for you</title>
+<meta name="description" content="For the person who asked you something they could have asked Claude. Type a question, send the link. Unofficial parody.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Plan: a deadpan instruction leaflet. One column, big blunt headline, the highlighter is the only loud thing. */
+:root{--bg:#f1f4f9;--surface:#ffffff;--ink:#131a2c;--muted:#566079;--accent:#2a3ed0;--line:#d3d9e6;--mark:#ffe14d;--on-mark:#131a2c;
+--display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1220;--surface:#171c2d;--ink:#e8ebf5;--muted:#9aa3ba;--accent:#93a0ff;--line:#2b3249}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1220;--surface:#171c2d;--ink:#e8ebf5;--muted:#9aa3ba;--accent:#93a0ff;--line:#2b3249}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.55 var(--body);-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:36px 20px 48px;display:flex;flex-direction:column;gap:28px}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.mast{display:flex;flex-direction:column;gap:10px}
+.mast h1{font:800 clamp(38px,11vw,64px)/.98 var(--display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.mast h1 mark{background:var(--mark);color:var(--on-mark);padding:0 .12em;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.mast p{margin:0;color:var(--muted);max-width:46ch}
+</style>
+<header class="mast">
+  <h1>Let me ask <mark>Claude</mark> for you</h1>
+  <p id="tagline">For the person who asked you something they could have asked Claude.</p>
+</header>
+
+<style>
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+label,.label{font:600 14px/1.3 var(--body);color:var(--muted)}
+textarea{width:100%;min-height:92px;resize:vertical;font:400 18px/1.45 var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.linkbox{font:400 14px/1.5 var(--mono);background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 16px/1 var(--body);border-radius:10px;padding:14px 18px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:active{transform:translateY(1px)}
+.hint{font-size:14px;color:var(--muted);margin:0}
+.count{margin-left:auto;font:400 13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
+</style>
+<section id="make" class="card" aria-labelledby="make-label">
+  <div class="row"><label id="make-label" for="question">Their question</label><span class="count" id="count">22 / 280</span></div>
+  <textarea id="question" maxlength="280" spellcheck="true">How do I center a div?</textarea>
+  <div class="label">Link to send them</div>
+  <div class="linkbox" id="link" aria-live="polite">?q=How+do+I+center+a+div%3F</div>
+  <div class="row">
+    <button class="btn" id="copy" type="button">Copy link</button>
+    <a class="btn ghost" id="preview" href="?q=How+do+I+center+a+div%3F">Preview what they see</a>
+  </div>
+  <p class="hint" id="copy-hint">The page comes pre-filled with an example. Replace it with the real question.</p>
+</section>
+
+<style>
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:center;color:var(--muted);transition:color .2s}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:500 14px var(--mono);transition:background .2s,border-color .2s,color .2s}
+.steps li.on{color:var(--ink);font-weight:600}
+.steps li.on::before{border-color:var(--ink)}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{content:"\2713";background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
+.stage{position:relative}
+.win{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font:400 13px var(--mono);color:var(--muted)}
+.bar i{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+.bar span{margin-left:6px}
+.composer{margin:18px 14px;border:1.5px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:flex-end;min-height:92px;transition:border-color .2s}
+.composer.focus{border-color:var(--accent)}
+.typed{flex:1;font-size:18px;line-height:1.45;overflow-wrap:anywhere;min-height:1.45em;align-self:flex-start}
+.typed.empty::before{content:"Ask anything";color:var(--muted)}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-.18em;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.send{flex:none;width:40px;height:40px;border-radius:10px;background:var(--line);display:grid;place-items:center;transition:background .2s,transform .12s}
+.send svg{width:18px;height:18px;stroke:var(--muted);transition:stroke .2s}
+.send.ready{background:var(--ink)}.send.ready svg{stroke:var(--bg)}
+.send.press{transform:scale(.86)}
+.ptr{position:absolute;left:0;top:0;width:22px;height:22px;pointer-events:none;opacity:0;transition:transform .75s cubic-bezier(.3,.7,.2,1),opacity .2s;z-index:2}
+.ptr path{fill:var(--ink);stroke:var(--surface);stroke-width:1.5}
+.verdict{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.verdict h2{font:800 clamp(30px,9vw,46px)/1 var(--display);letter-spacing:-.02em;margin:0}
+.verdict p{margin:0;color:var(--muted)}
+.btn.big{font-size:18px;padding:17px 22px;background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
+</style>
+<section id="play" hidden>
+  <div style="display:flex;flex-direction:column;gap:22px">
+    <ol class="steps" aria-label="How to ask Claude">
+      <li id="s1">Open Claude</li>
+      <li id="s2">Type your question</li>
+      <li id="s3">Press send</li>
+    </ol>
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>claude.ai/new</span></div>
+        <div class="composer" id="composer">
+          <div class="typed empty" id="typed"></div>
+          <div class="send" id="send"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+        </div>
+      </div>
+      <svg class="ptr" id="ptr" viewBox="0 0 22 22"><path d="M3 2l15 8-6.5 1.8L9 19z"/></svg>
+    </div>
+    <div class="verdict" id="verdict" hidden>
+      <h2>Was that so hard?</h2>
+      <p id="handoff">Your question is already typed in. All you have to do is press send.</p>
+      <a class="btn big" id="go" href="https://claude.ai/new" rel="noopener">Ask Claude for real</a>
+      <p><a href="./" id="again">Do this to someone else</a></p>
+    </div>
+  </div>
+</section>
+
+<style>
+footer{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+footer p{margin:0}
+</style>
+<footer><p>An unofficial joke. Not made or endorsed by Anthropic. Sent with love and mild exasperation.</p></footer>
+
+</main>
+<script>
+(function(){
+  // Filled in after publishing so Copy link gives the full address.
+  var BASE = location.origin + location.pathname;
+  var $ = function(id){ return document.getElementById(id); };
+  var q = $("question"), link = $("link"), preview = $("preview"), copy = $("copy"), count = $("count");
+  var make = $("make"), play = $("play"), tagline = $("tagline");
+  var runId = 0;
+
+  function clean(s){ return s.replace(/\s+/g, " ").trim(); }
+
+  function refresh(){
+    var text = clean(q.value), frag = text ? "?q=" + encodeURIComponent(text).replace(/%20/g, "+") : "";
+    count.textContent = q.value.length + " / 280";
+    link.textContent = text ? (BASE + frag) : "Type a question first.";
+    preview.href = frag || location.pathname;
+    copy.disabled = !text;
+  }
+  q.addEventListener("input", refresh);
+
+  copy.addEventListener("click", function(){
+    var text = link.textContent, done = function(msg){ copy.textContent = msg; setTimeout(function(){ copy.textContent = "Copy link"; }, 1800); };
+    try {
+      navigator.clipboard.writeText(text).then(function(){ done("Copied"); }, function(){ selectLink(); done("Select and copy above"); });
+    } catch (e) { selectLink(); done("Select and copy above"); }
+  });
+  function selectLink(){
+    try { var r = document.createRange(); r.selectNodeContents(link); var s = getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+  }
+
+  var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  function pointAt(el, dx, dy){
+    var stage = $("stage").getBoundingClientRect(), r = el.getBoundingClientRect(), p = $("ptr");
+    p.style.opacity = "1";
+    p.style.transform = "translate(" + (r.left - stage.left + r.width * dx) + "px," + (r.top - stage.top + r.height * dy) + "px)";
+  }
+  function setStep(n){
+    ["s1","s2","s3"].forEach(function(id, i){
+      var li = $(id); li.className = i + 1 < n ? "done" : (i + 1 === n ? "on" : "");
+    });
+  }
+
+  async function run(text){
+    var me = ++runId, typed = $("typed"), send = $("send"), composer = $("composer"), verdict = $("verdict"), ptr = $("ptr");
+    var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("go").href = "https://claude.ai/new?q=" + encodeURIComponent(text);
+    verdict.hidden = true; typed.textContent = ""; typed.classList.add("empty");
+    send.className = "send"; composer.classList.remove("focus");
+    ptr.style.transition = "none"; ptr.style.opacity = "0"; ptr.style.transform = "translate(-30px,140px)";
+    if (still){
+      typed.classList.remove("empty"); typed.textContent = text; send.classList.add("ready"); setStep(4); verdict.hidden = false; return;
+    }
+    setStep(1);
+    await wait(60); if (me !== runId) return;
+    ptr.style.transition = "";
+    await wait(800); if (me !== runId) return;
+    setStep(2);
+    pointAt(typed, 0.12, 0.5);
+    await wait(850); if (me !== runId) return;
+    composer.classList.add("focus"); typed.classList.remove("empty");
+    var caret = document.createElement("span"); caret.className = "caret";
+    var node = document.createTextNode(""); typed.append(node, caret);
+    var chars = Array.from(text), per = Math.max(18, Math.min(60, 4200 / chars.length));
+    for (var i = 0; i < chars.length; i++){
+      node.data += chars[i];
+      await wait(per + (chars[i] === " " ? 30 : 0)); if (me !== runId) return;
+    }
+    send.classList.add("ready");
+    await wait(450); if (me !== runId) return;
+    setStep(3);
+    pointAt(send, 0.4, 0.45);
+    await wait(900); if (me !== runId) return;
+    send.classList.add("press");
+    await wait(160); if (me !== runId) return;
+    send.classList.remove("press"); caret.remove();
+    await wait(350); if (me !== runId) return;
+    setStep(4);
+    verdict.hidden = false;
+    try { verdict.scrollIntoView({behavior:"smooth", block:"nearest"}); } catch (e) {}
+    var note = $("handoff"), base = "Your question is already typed in. All you have to do is press send.";
+    for (var n = 4; n > 0; n--){
+      note.textContent = base + " Taking you to Claude in " + n + "\u2026";
+      await wait(1000); if (me !== runId) return;
+    }
+    note.textContent = base;
+    location.href = $("go").href;
+  }
+
+  function route(){
+    var text = clean(new URLSearchParams(location.search).get("q") || "").slice(0, 280);
+    if (text){
+      make.hidden = true; play.hidden = false;
+      tagline.textContent = "Someone thought you could use a short demonstration.";
+      run(text);
+    } else {
+      runId++;
+      play.hidden = true; make.hidden = false;
+      tagline.textContent = "For the person who asked you something they could have asked Claude.";
+      refresh();
+    }
+  }
+    route();
+})();
+</script>
+</body>
+</html>
